@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CocinaPro - Temporizadores Múltiples</title>
+    <!-- SEO Best Practices -->
+    <meta name="description" content="Una aplicación web premium de temporizadores múltiples para cocina. Permite tener hasta 4 cronómetros activos simultáneamente con diseño glassmorphic.">
+    
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --primary: #ec4899;
+            --secondary: #8b5cf6;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Outfit', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Background Orbs */
+        .background-shapes {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            z-index: -1;
+        }
+        .shape {
+            position: absolute;
+            filter: blur(100px);
+            opacity: 0.4;
+            border-radius: 50%;
+            animation: drift 20s infinite alternate ease-in-out;
+        }
+        .shape-1 { background: var(--primary); width: 40vw; height: 40vw; top: -10vw; left: -10vw; }
+        .shape-2 { background: var(--secondary); width: 30vw; height: 30vw; bottom: -5vw; right: -5vw; animation-delay: -5s; }
+        .shape-3 { background: #3b82f6; width: 25vw; height: 25vw; top: 40%; left: 40%; animation-delay: -10s; }
+
+        @keyframes drift {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(10vw, 10vh) scale(1.2); }
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            z-index: 1;
+        }
+        header h1 {
+            font-size: 3.5rem;
+            font-weight: 700;
+            letter-spacing: -1px;
+        }
+        header h1 span {
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        header p {
+            color: var(--text-muted);
+            font-size: 1.2rem;
+            margin-top: 0.5rem;
+        }
+
+        .timers-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            width: 100%;
+            max-width: 1400px;
+            z-index: 1;
+        }
+
+        .timer-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 2.5rem 2rem;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+        }
+
+        .timer-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.4);
+        }
+
+        .inputs-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+            width: 100%;
+        }
+
+        .timer-name {
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            font-size: 1.5rem;
+            font-family: 'Outfit', sans-serif;
+            text-align: center;
+            padding: 0.5rem;
+            width: 100%;
+            transition: all 0.3s;
+        }
+
+        .timer-name:focus {
+            outline: none;
+            border-color: var(--secondary);
+        }
+
+        .timer-name::placeholder {
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        .time-inputs {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 2rem;
+            font-weight: 300;
+        }
+
+        .time-input {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            color: white;
+            font-size: 2.5rem;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 300;
+            width: 80px;
+            text-align: center;
+            padding: 0.5rem;
+            transition: all 0.3s;
+        }
+
+        .time-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Chrome, Safari, Edge, Opera */
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        /* Firefox */
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        .progress-ring-container {
+            display: none;
+            position: relative;
+            width: 200px;
+            height: 200px;
+            align-items: center;
+            justify-content: center;
+            margin: 1rem 0;
+        }
+
+        .timer-card.is-running .progress-ring-container,
+        .timer-card.is-paused .progress-ring-container,
+        .timer-card.is-done .progress-ring-container {
+            display: flex;
+        }
+
+        .timer-card.is-running .inputs-container,
+        .timer-card.is-paused .inputs-container,
+        .timer-card.is-done .inputs-container {
+            display: none;
+        }
+
+        .progress-ring__circle {
+            transition: stroke-dashoffset 1s linear;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        .progress-ring__circle-bg {
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        .time-display {
+            position: absolute;
+            font-size: 2.5rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .timer-card.is-paused .time-display {
+            animation: pulse 1.5s infinite;
+        }
+
+        .timer-card.is-done .progress-ring__circle {
+            stroke: #10b981;
+        }
+
+        .timer-card.is-done .time-display {
+            color: #10b981;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .running-name {
+            display: none;
+            font-size: 1.75rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text-main);
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            width: 100%;
+        }
+
+        .timer-card.is-running .running-name,
+        .timer-card.is-paused .running-name,
+        .timer-card.is-done .running-name {
+            display: block;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .btn {
+            border: none;
+            cursor: pointer;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-icon {
+            width: 56px;
+            height: 56px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 1.75rem;
+        }
+
+        .btn-icon:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: rotate(-15deg);
+        }
+
+        .btn-primary {
+            width: 64px;
+            height: 64px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            font-size: 2.25rem;
+            box-shadow: 0 4px 15px rgba(236, 72, 153, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: scale(1.1);
+            box-shadow: 0 8px 25px rgba(236, 72, 153, 0.5);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.95);
+        }
+
+        .is-done {
+            animation: shake 0.8s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+        
+        @media (max-width: 768px) {
+            .timers-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="background-shapes">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+        <div class="shape shape-3"></div>
+    </div>
+
+    <header>
+        <h1>Cocina<span>Pro</span></h1>
+        <p>Temporizadores Múltiples</p>
+    </header>
+
+    <div class="timers-grid" id="timersGrid">
+        <!-- Generado por JS -->
+    </div>
+
+    <script>
+        class Timer {
+            constructor(element) {
+                this.element = element;
+                this.nameInput = element.querySelector('.timer-name');
+                this.runningName = element.querySelector('.running-name');
+                this.hInput = element.querySelector('.h-input');
+                this.mInput = element.querySelector('.m-input');
+                this.sInput = element.querySelector('.s-input');
+                this.timeDisplay = element.querySelector('.time-display');
+                this.playBtn = element.querySelector('.btn-play');
+                this.resetBtn = element.querySelector('.btn-reset');
+                this.circle = element.querySelector('.progress-ring__circle');
+                
+                this.circumference = 2 * Math.PI * 88;
+                this.circle.style.strokeDasharray = `${this.circumference} ${this.circumference}`;
+                this.circle.style.strokeDashoffset = 0;
+                
+                this.totalSeconds = 0;
+                this.remainingSeconds = 0;
+                this.intervalId = null;
+                this.state = 'idle'; 
+                
+                this.setupEventListeners();
+            }
+
+            setupEventListeners() {
+                this.playBtn.addEventListener('click', () => this.toggle());
+                this.resetBtn.addEventListener('click', () => this.reset());
+
+                [this.hInput, this.mInput, this.sInput].forEach(input => {
+                    input.addEventListener('blur', (e) => {
+                        if (e.target.value !== "") {
+                            let val = parseInt(e.target.value);
+                            if (val < 0) val = 0;
+                            if (e.target !== this.hInput && val > 59) val = 59;
+                            e.target.value = val.toString().padStart(2, '0');
+                        }
+                    });
+                    input.addEventListener('focus', (e) => {
+                        e.target.select();
+                    });
+                    input.addEventListener('keypress', (e) => {
+                        if (e.key === 'Enter') {
+                            input.blur();
+                            this.toggle();
+                        }
+                    });
+                });
+
+                this.nameInput.addEventListener('input', (e) => {
+                    this.runningName.textContent = e.target.value || `Temporizador`;
+                });
+            }
+
+            toggle() {
+                if (this.state === 'idle') {
+                    this.start();
+                } else if (this.state === 'running') {
+                    this.pause();
+                } else if (this.state === 'paused') {
+                    this.resume();
+                } else if (this.state === 'done') {
+                    this.reset();
+                }
+            }
+
+            start() {
+                const h = parseInt(this.hInput.value) || 0;
+                const m = parseInt(this.mInput.value) || 0;
+                const s = parseInt(this.sInput.value) || 0;
+                this.totalSeconds = h * 3600 + m * 60 + s;
+                
+                if (this.totalSeconds <= 0) return;
+                
+                this.remainingSeconds = this.totalSeconds;
+                this.state = 'running';
+                this.element.classList.add('is-running');
+                
+                if(!this.nameInput.value) {
+                    this.runningName.textContent = this.nameInput.placeholder;
+                }
+
+                this.updateDisplay();
+                this.updatePlayBtn();
+                
+                this.circle.style.transition = 'stroke-dashoffset 1s linear';
+                this.intervalId = setInterval(() => this.tick(), 1000);
+            }
+
+            pause() {
+                clearInterval(this.intervalId);
+                this.state = 'paused';
+                this.updatePlayBtn();
+                this.element.classList.remove('is-running');
+                this.element.classList.add('is-paused');
+            }
+
+            resume() {
+                this.state = 'running';
+                this.element.classList.remove('is-paused');
+                this.element.classList.add('is-running');
+                this.updatePlayBtn();
+                this.intervalId = setInterval(() => this.tick(), 1000);
+            }
+
+            reset() {
+                clearInterval(this.intervalId);
+                this.state = 'idle';
+                this.totalSeconds = 0;
+                this.remainingSeconds = 0;
+                this.element.className = 'timer-card';
+                this.circle.style.transition = 'none';
+                this.circle.style.strokeDashoffset = 0;
+                
+                // Force reflow
+                void this.circle.offsetWidth;
+                
+                this.updatePlayBtn();
+            }
+
+            tick() {
+                this.remainingSeconds--;
+                if (this.remainingSeconds <= 0) {
+                    this.remainingSeconds = 0;
+                    this.finish();
+                }
+                this.updateDisplay();
+                this.setProgress(1 - (this.remainingSeconds / this.totalSeconds));
+            }
+
+            finish() {
+                clearInterval(this.intervalId);
+                this.state = 'done';
+                this.element.classList.remove('is-running');
+                this.element.classList.add('is-done');
+                this.updatePlayBtn();
+                this.setProgress(1);
+                this.playAlarm();
+            }
+
+            updateDisplay() {
+                const h = Math.floor(this.remainingSeconds / 3600);
+                const m = Math.floor((this.remainingSeconds % 3600) / 60);
+                const s = this.remainingSeconds % 60;
+                
+                let displayString = '';
+                if (this.totalSeconds >= 3600) {
+                    displayString = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+                } else {
+                    displayString = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+                }
+                
+                this.timeDisplay.textContent = displayString;
+            }
+
+            setProgress(percent) {
+                const offset = percent * this.circumference;
+                this.circle.style.strokeDashoffset = offset;
+            }
+
+            updatePlayBtn() {
+                const icon = this.playBtn.querySelector('i');
+                if (this.state === 'idle' || this.state === 'paused') {
+                    icon.className = 'ph-fill ph-play';
+                } else if (this.state === 'running') {
+                    icon.className = 'ph-fill ph-pause';
+                } else if (this.state === 'done') {
+                    icon.className = 'ph-fill ph-check-circle';
+                }
+            }
+
+            playAlarm() {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                
+                const playBeep = (timeOffset) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(880, audioCtx.currentTime + timeOffset); 
+                    
+                    gain.gain.setValueAtTime(0, audioCtx.currentTime + timeOffset);
+                    gain.gain.linearRampToValueAtTime(0.5, audioCtx.currentTime + timeOffset + 0.1);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + timeOffset + 1);
+                    
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    
+                    osc.start(audioCtx.currentTime + timeOffset);
+                    osc.stop(audioCtx.currentTime + timeOffset + 1);
+                };
+
+                playBeep(0);
+                playBeep(0.5);
+                playBeep(1.0);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const grid = document.getElementById('timersGrid');
+            const predefinedNames = ['Horno', 'Fuego Fuerte', 'Fuego Lento', 'Reposo'];
+            
+            for (let i = 0; i < 4; i++) {
+                const card = document.createElement('div');
+                card.className = 'timer-card';
+                card.innerHTML = `
+                    <div class="running-name">${predefinedNames[i]}</div>
+                    <div class="inputs-container">
+                        <input type="text" class="timer-name" placeholder="Nombre (ej. Pasta)" value="${predefinedNames[i]}" />
+                        <div class="time-inputs">
+                            <input type="number" class="time-input h-input" min="0" max="99" placeholder="00" aria-label="Horas">
+                            <span>:</span>
+                            <input type="number" class="time-input m-input" min="0" max="59" placeholder="00" aria-label="Minutos">
+                            <span>:</span>
+                            <input type="number" class="time-input s-input" min="0" max="59" placeholder="00" aria-label="Segundos">
+                        </div>
+                    </div>
+                    
+                    <div class="progress-ring-container">
+                        <svg class="progress-ring" width="200" height="200">
+                            <circle class="progress-ring__circle-bg" stroke="rgba(255,255,255,0.05)" stroke-width="12" fill="transparent" r="88" cx="100" cy="100"/>
+                            <circle class="progress-ring__circle" stroke="url(#gradient${i})" stroke-width="12" fill="transparent" r="88" cx="100" cy="100" stroke-linecap="round"/>
+                            <defs>
+                                <linearGradient id="gradient${i}" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="var(--primary)" />
+                                    <stop offset="100%" stop-color="var(--secondary)" />
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                        <div class="time-display">00:00</div>
+                    </div>
+                    
+                    <div class="controls">
+                        <button class="btn btn-icon btn-reset" title="Reiniciar" aria-label="Reiniciar"><i class="ph ph-arrow-counter-clockwise"></i></button>
+                        <button class="btn btn-primary btn-play" title="Iniciar/Pausar" aria-label="Iniciar/Pausar"><i class="ph-fill ph-play"></i></button>
+                    </div>
+                `;
+                grid.appendChild(card);
+                new Timer(card);
+            }
+        });
+    </script>
+</body>
+</html>
